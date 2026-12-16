@@ -988,12 +988,14 @@ def _render_tab_fat_tails(
         "Theoretical Mean/Median Wedge",
         f"{lognormal_info['theoretical_wedge_pct']:+.2f}%",
         delta=f"Vol drag σ²/2 = {lognormal_info['volatility_drag']:.3f}",
+        delta_color="off",
     )
     emp_wedge = lognormal_info["empirical_rolling_wedge_pct"]
     m_col4.metric(
         "Empirical Rolling Wedge",
         f"{emp_wedge:+.2f}%" if np.isfinite(emp_wedge) else "N/A",
         delta=f"n = {lognormal_info['empirical_rolling_n']} windows",
+        delta_color="off",
     )
 
     mu_h = float(lognormal_info["mu_horizon"])
@@ -1081,13 +1083,18 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
     jb1, jb2, jb3, jb4, jb5 = st.columns(5)
     jb1.metric("Observations", f"{jb_info['n_obs']:,}")
     jb2.metric("Skewness", f"{jb_info['skewness']:.3f}")
-    jb3.metric("Excess Kurtosis", f"{jb_info['excess_kurtosis']:.2f}", delta="Gaussian = 0.00")
+    jb3.metric(
+        "Excess Kurtosis",
+        f"{jb_info['excess_kurtosis']:.2f}",
+        delta="Gaussian = 0.00",
+        delta_color="off",
+    )
     jb4.metric("JB Statistic", f"{jb_info['jb_stat']:,.1f}")
     jb5.metric(
         "p-value",
         _format_p_value(float(jb_info["p_value"])),
-        delta="Reject Normality (5%)" if jb_info["reject_normality_5pct"] else "Cannot Reject (5%)",
-        delta_color="inverse" if jb_info["reject_normality_5pct"] else "normal",
+        delta="Reject Normality" if jb_info["reject_normality_5pct"] else "Cannot Reject",
+        delta_color="off",
     )
 
     jb_table = pd.DataFrame(
@@ -1129,22 +1136,25 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
         "Raw Returns Q(10)",
         f"{hl['lag_10_returns_q']:.2f}",
         delta=f"p = {_format_p_value(hl['lag_10_returns_p'])}",
+        delta_color="off",
     )
     lb2.metric(
         "Raw Returns Q(20)",
         f"{hl['lag_20_returns_q']:.2f}",
         delta=f"p = {_format_p_value(hl['lag_20_returns_p'])}",
+        delta_color="off",
     )
     lb3.metric(
         "Squared Returns r² Q(10)",
         f"{hl['lag_10_squared_q']:,.1f}",
         delta=f"p = {_format_p_value(hl['lag_10_squared_p'])}",
+        delta_color="off",
     )
     lb4.metric(
         "Squared Returns r² Q(20)",
         f"{hl['lag_20_squared_q']:,.1f}",
-        delta="Volatility Clustering Detected" if hl["volatility_clustering_detected"] else "No Clustering",
-        delta_color="inverse" if hl["volatility_clustering_detected"] else "normal",
+        delta="Volatility Clustering" if hl["volatility_clustering_detected"] else "No Clustering",
+        delta_color="off",
     )
 
     ret_tbl: pd.DataFrame = vol_cluster["returns_table"]
@@ -1320,11 +1330,163 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _render_tab_covariance_psd() -> None:
-    """Render multi-asset correlation heatmap, Cauchy-Schwarz audit, and live PSD repair."""
+def _build_cauchy_schwarz_figure(
+    corr_mat: pd.DataFrame,
+    ref_asset: str,
+) -> go.Figure:
+    """Build an interactive Plotly unit-semicircle vector plot for ρ = cos(θ)."""
+    fig = go.Figure()
+
+    # Unit semicircle boundary (0° to 180°)
+    arc_theta = np.linspace(0.0, np.pi, 180)
+    fig.add_trace(
+        go.Scatter(
+            x=np.cos(arc_theta),
+            y=np.sin(arc_theta),
+            mode="lines",
+            line=dict(color=COLORS["border"], width=1.6),
+            showlegend=False,
+            hoverinfo="skip",
+        )
+    )
+    # Baseline (-1 to +1) and orthogonal axis (θ = 90°, ρ = 0)
+    fig.add_trace(
+        go.Scatter(
+            x=[-1.05, 1.05],
+            y=[0.0, 0.0],
+            mode="lines",
+            line=dict(color=COLORS["border"], width=1.2),
+            showlegend=False,
+            hoverinfo="skip",
+        )
+    )
+    fig.add_trace(
+        go.Scatter(
+            x=[0.0, 0.0],
+            y=[0.0, 1.05],
+            mode="lines",
+            line=dict(color=COLORS["border"], width=1.2, dash="dot"),
+            showlegend=False,
+            hoverinfo="skip",
+        )
+    )
+
+    # Reference benchmark vector along θ = 0° (ρ = +1)
+    fig.add_trace(
+        go.Scatter(
+            x=[0.0, 1.0],
+            y=[0.0, 0.0],
+            mode="lines+markers",
+            name=f"{ref_asset} (ref, θ=0.0°)",
+            line=dict(color=COLORS["text"], width=2.4),
+            marker=dict(size=[4, 8], color=COLORS["text"]),
+            hovertemplate=f"{ref_asset} (Reference)<br>ρ = +1.000 | θ = 0.0°<extra></extra>",
+        )
+    )
+
+    vector_palette = [
+        COLORS["cyan"],
+        COLORS["amber"],
+        COLORS["coral"],
+        COLORS["emerald"],
+        COLORS["violet"],
+    ]
+    other_assets = [a for a in corr_mat.columns if a != ref_asset]
+    entries = []
+    for idx, asset in enumerate(other_assets):
+        rho = float(np.clip(corr_mat.loc[ref_asset, asset], -1.0, 1.0))
+        theta_rad = float(np.arccos(rho))
+        theta_deg = float(np.degrees(theta_rad))
+        entries.append((theta_deg, asset, rho, theta_rad, vector_palette[idx % len(vector_palette)]))
+    entries.sort(key=lambda item: item[0])
+
+    # Stagger radial label distance slightly when adjacent vectors are close in angle
+    prev_deg: float | None = None
+    stagger_idx = 0
+    for theta_deg, asset, rho, theta_rad, color in entries:
+        x_tip = float(np.cos(theta_rad))
+        y_tip = float(np.sin(theta_rad))
+
+        if prev_deg is not None and abs(theta_deg - prev_deg) < 16.0:
+            stagger_idx = (stagger_idx + 1) % 2
+        else:
+            stagger_idx = 0
+        prev_deg = theta_deg
+        r_lbl = 1.15 if stagger_idx == 0 else 1.29
+
+        # Dashed projection drop to correlation axis
+        fig.add_trace(
+            go.Scatter(
+                x=[x_tip, x_tip],
+                y=[0.0, y_tip],
+                mode="lines",
+                line=dict(color=color, width=1.1, dash="dot"),
+                opacity=0.55,
+                showlegend=False,
+                hoverinfo="skip",
+            )
+        )
+        # Main correlation vector
+        fig.add_trace(
+            go.Scatter(
+                x=[0.0, x_tip],
+                y=[0.0, y_tip],
+                mode="lines+markers",
+                name=f"{asset}: ρ={rho:+.2f} ({theta_deg:.1f}°)",
+                line=dict(color=color, width=2.2),
+                marker=dict(size=[4, 8], color=color),
+                hovertemplate=(
+                    f"<b>{asset} vs {ref_asset}</b><br>"
+                    f"ρ = cos(θ) = {rho:+.3f}<br>"
+                    f"θ = {theta_deg:.1f}°<extra></extra>"
+                ),
+            )
+        )
+        fig.add_annotation(
+            x=r_lbl * x_tip,
+            y=r_lbl * y_tip,
+            text=f"{asset} ({rho:+.2f})",
+            showarrow=False,
+            font=dict(size=10, color=color),
+        )
+
+    fig.add_annotation(
+        x=0.0,
+        y=1.11,
+        text="θ = 90° (ρ = 0)",
+        showarrow=False,
+        font=dict(size=10, color=COLORS["muted"]),
+    )
+
+    _apply_quant_layout(
+        fig,
+        title=f"Cauchy-Schwarz Correlation Geometry (ρ = cos θ) Relative to {ref_asset}",
+        xaxis_title="Correlation Projection cos(θ) = ρ",
+        yaxis_title="Orthogonal Component sin(θ)",
+        height=400,
+    )
+    fig.update_xaxes(range=[-1.28, 1.38], zeroline=False)
+    fig.update_yaxes(range=[-0.12, 1.38], scaleanchor="x", scaleratio=1, zeroline=False)
+    return fig
+
+
+def _render_tab_covariance_psd(default_ref: str = BENCHMARK) -> None:
+    """Render Cauchy-Schwarz geometry, correlation heatmap, audit table, and live PSD repair."""
     aligned_returns = get_aligned_returns()
     assets = list(aligned_returns.columns)
     corr_mat = aligned_returns.corr()
+
+    # 1. Interactive Cauchy-Schwarz Geometric Vector Semicircle (ρ = cos θ)
+    st.markdown("#### Cauchy-Schwarz Correlation Geometry (`|Cov(X, Y)| ≤ σ_X σ_Y ⇔ ρ = cos θ ∈ [-1, 1]`)")
+    ref_idx = assets.index(default_ref) if default_ref in assets else 0
+    cs_ref = st.selectbox(
+        "Reference Benchmark Vector (θ = 0°)",
+        options=assets,
+        index=ref_idx,
+        key="cs_geometry_ref_asset",
+    )
+    fig_cs_geom = _build_cauchy_schwarz_figure(corr_mat, ref_asset=cs_ref)
+    st.plotly_chart(fig_cs_geom, width="stretch", theme=None)
 
     col_heat, col_cs = st.columns([1.0, 1.15])
 
@@ -1414,18 +1576,20 @@ def _render_tab_covariance_psd() -> None:
         "Var After Spectral Clip",
         f"{psd_res['portfolio_variance_after_spectral']:.5f}",
         delta=f"Min Corr λ = {psd_res['min_eigenvalue_corr']['spectral']:.4f}",
+        delta_color="off",
     )
     p4.metric(
         "Var After Higham (2002)",
         f"{psd_res['portfolio_variance_after_higham']:.5f}",
         delta=f"Min Corr λ = {psd_res['min_eigenvalue_corr']['higham']:.4f}",
+        delta_color="off",
     )
 
     # 4. Eigenvalue Spectrum Comparison Chart
     eig_corr = psd_res["eigenvalues_corr"]
     eig_idx = [f"λ{i + 1}" for i in range(len(assets))]
 
-    col_eig, col_frob = st.columns([1.35, 1.0])
+    col_eig, col_frob = st.columns([1.22, 1.0])
     with col_eig:
         fig_eig = go.Figure()
         for key, label, color, dash in [
@@ -1450,6 +1614,7 @@ def _render_tab_covariance_psd() -> None:
             line_dash="dot",
             line_width=1.4,
             annotation_text="PSD Boundary (λ = 0)",
+            annotation_position="top left",
             annotation_font=dict(color=COLORS["coral"], size=10),
         )
         _apply_quant_layout(
@@ -1481,16 +1646,22 @@ def _render_tab_covariance_psd() -> None:
         frob_df = pd.DataFrame(
             [
                 {
-                    "Repair Method": "Spectral Clipping",
-                    "||Corr_rep - Corr_broken||_F": f"{frob_corr['broken_to_spectral']:.4f}",
-                    "||Cov_rep - Cov_broken||_F": f"{frob_cov['broken_to_spectral']:.4f}",
-                    "Unit Diagonal": "Approximate",
+                    "Method": "Spectral Clip (Cov)",
+                    "||ΔCorr||_F": f"{frob_corr['broken_to_spectral']:.4f}",
+                    "||ΔCov||_F": f"{frob_cov['broken_to_spectral']:.4f}",
+                    "Unit Diag": "Rescaled",
                 },
                 {
-                    "Repair Method": "Higham (2002)",
-                    "||Corr_rep - Corr_broken||_F": f"{frob_corr['broken_to_higham']:.4f}",
-                    "||Cov_rep - Cov_broken||_F": f"{frob_cov['broken_to_higham']:.4f}",
-                    "Unit Diagonal": "Exact (1.000)",
+                    "Method": "Spectral Clip (Corr)",
+                    "||ΔCorr||_F": f"{frob_corr['broken_to_spectral_raw']:.4f}",
+                    "||ΔCov||_F": f"{frob_cov['broken_to_spectral_corr_raw']:.4f}",
+                    "Unit Diag": "Approx",
+                },
+                {
+                    "Method": "Higham (2002)",
+                    "||ΔCorr||_F": f"{frob_corr['broken_to_higham']:.4f}",
+                    "||ΔCov||_F": f"{frob_cov['broken_to_higham']:.4f}",
+                    "Unit Diag": "Exact",
                 },
             ]
         )
@@ -1660,7 +1831,7 @@ def main() -> None:
         st.metric(
             f"Hill VaR ({alpha:.1%})",
             f"{var_hill:.2%}",
-            delta=f"{gap_pct:+.1f}% vs Gauss ({gap_abs * 100:+.2f} pp)",
+            delta=f"{gap_pct:+.1f}% vs Gauss",
             delta_color="inverse",
         )
         st.markdown(
@@ -1709,9 +1880,9 @@ def main() -> None:
 
     with k5:
         st.metric(
-            "Hill Tail Index α̂",
+            "Hill Tail Index (alpha)",
             f"{alpha_hat:.2f}",
-            delta=f"95% CI [{ci_low:.2f}, {ci_high:.2f}]",
+            delta=f"CI [{ci_low:.2f}, {ci_high:.2f}]",
             delta_color="off",
         )
         st.markdown(
@@ -1723,18 +1894,18 @@ def main() -> None:
         df_val = float(t_fit["df"])
         if t_fit["infinite_variance"]:
             badge_html = "<span class='badge-danger'>Infinite Variance & Kurtosis (ν ≤ 2)</span>"
-            nu_delta = "ν ≤ 2 (Infinite Var)"
+            nu_delta = "nu <= 2: inf var"
         elif t_fit["infinite_kurtosis"]:
             badge_html = "<span class='badge-warn'>Infinite Kurtosis (2 < ν ≤ 4)</span>"
-            nu_delta = "ν ≤ 4 (Infinite Kurt)"
+            nu_delta = "nu <= 4: inf kurt"
         else:
             badge_html = "<span class='badge-ok'>Finite 4th Moment (ν > 4)</span>"
-            nu_delta = "ν > 4 (Finite Kurt)"
+            nu_delta = "nu > 4: fin kurt"
         st.metric(
-            "Student-t ν̂ (df)",
+            "Student-t df (nu)",
             f"{df_val:.2f}",
             delta=nu_delta,
-            delta_color="inverse" if t_fit["infinite_kurtosis"] else "normal",
+            delta_color="off",
         )
         st.markdown(
             f"<div class='kpi-sub'>{badge_html}</div>",
@@ -1774,7 +1945,7 @@ def main() -> None:
         )
 
     with tab4:
-        _render_tab_covariance_psd()
+        _render_tab_covariance_psd(default_ref=ticker)
 
 
 if __name__ == "__main__":

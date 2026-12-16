@@ -510,10 +510,12 @@ def demonstrate_psd_violation_and_repair(
     w_neg = w_raw / float(np.sum(np.abs(w_raw)))
     aberrant_var = float(w_neg @ cov_broken @ w_neg)
 
-    # Repair via both Spectral Clipping and Higham (2002)
+    # Repair via Spectral Clipping (covariance space + raw correlation space) and Higham (2002)
     cov_spectral = repair_covariance_psd(cov_broken, method="spectral")
     cov_higham = repair_covariance_psd(cov_broken, method="higham")
     corr_spectral = _cov_to_corr(cov_spectral)
+    corr_spectral_raw = spectral_clip_psd(corr_broken)
+    cov_spectral_corr_raw = _symmetrize(corr_spectral_raw * outer_std)
     corr_higham = higham_nearest_correlation(corr_broken)
 
     var_after_spectral = float(w_neg @ cov_spectral @ w_neg)
@@ -556,6 +558,7 @@ def demonstrate_psd_violation_and_repair(
         "corr_empirical": corr_emp,
         "corr_broken": corr_broken,
         "corr_spectral": corr_spectral,
+        "corr_spectral_raw": corr_spectral_raw,
         "corr_higham": corr_higham,
         "eigenvalues_cov": {
             "empirical": eig_cov_emp,
@@ -588,12 +591,18 @@ def demonstrate_psd_violation_and_repair(
         "portfolio_variance_after_higham": var_after_higham,
         "frobenius_cov": {
             "broken_to_spectral": float(np.linalg.norm(cov_spectral - cov_broken, ord="fro")),
+            "broken_to_spectral_corr_raw": float(
+                np.linalg.norm(cov_spectral_corr_raw - cov_broken, ord="fro")
+            ),
             "broken_to_higham": float(np.linalg.norm(cov_higham - cov_broken, ord="fro")),
             "empirical_to_spectral": float(np.linalg.norm(cov_spectral - cov_emp, ord="fro")),
             "empirical_to_higham": float(np.linalg.norm(cov_higham - cov_emp, ord="fro")),
         },
         "frobenius_corr": {
             "broken_to_spectral": float(np.linalg.norm(corr_spectral - corr_broken, ord="fro")),
+            "broken_to_spectral_raw": float(
+                np.linalg.norm(corr_spectral_raw - corr_broken, ord="fro")
+            ),
             "broken_to_higham": float(np.linalg.norm(corr_higham - corr_broken, ord="fro")),
             "empirical_to_spectral": float(np.linalg.norm(corr_spectral - corr_emp, ord="fro")),
             "empirical_to_higham": float(np.linalg.norm(corr_higham - corr_emp, ord="fro")),
