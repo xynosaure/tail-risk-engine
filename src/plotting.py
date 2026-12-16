@@ -62,27 +62,28 @@ from src.risk_metrics import (
 )
 
 # ---------------------------------------------------------------------------
-# Quant / Research Publication Dark Theme Palette
+# Institutional Dark Theme Palette (Financial-Times-Dark, Matte, Zero Neon)
 # ---------------------------------------------------------------------------
 
-BG_FIG = "#0E1117"
-BG_AX = "#161B22"
-GRID_COLOR = "#262A34"
-SPINE_COLOR = "#30363D"
+BG_FIG = "#0F1115"
+BG_AX = "#161920"
+GRID_COLOR = "#252A34"
+SPINE_COLOR = "#252A34"
 
-CYAN = "#00E5FF"
-CORAL = "#FF5252"
-AMBER = "#FFB300"
-EMERALD = "#00E676"
-VIOLET = "#B388FF"
-TEXT_PRIMARY = "#E6EDF3"
-TEXT_MUTED = "#8B949E"
+CYAN = "#4E80B0"       # Steel blue (primary curves / density / price)
+SLATE = "#6B7A90"      # Slate (histograms / foundation)
+CORAL = "#C85A53"      # Matte terracotta red (alert / VaR / drawdown)
+AMBER = "#D49A4A"      # Matte ochre / amber (accent / mean / threshold)
+EMERALD = "#5B9A78"    # Matte sage green (validation / median / PSD repaired)
+VIOLET = "#9A8FB8"     # Matte muted lavender (tertiary / mode / auxiliary)
+TEXT_PRIMARY = "#E6E8EC"
+TEXT_MUTED = "#9AA3B2"
 
 DPI = 300
 
 
 def apply_quant_style() -> None:
-    """Configure Matplotlib rcParams for the Quant Research dark publication theme."""
+    """Configure Matplotlib rcParams for the Institutional dark publication theme."""
     plt.rcParams.update(
         {
             "figure.facecolor": BG_FIG,
@@ -93,13 +94,14 @@ def apply_quant_style() -> None:
             "axes.titlecolor": TEXT_PRIMARY,
             "axes.grid": True,
             "grid.color": GRID_COLOR,
-            "grid.alpha": 0.6,
+            "grid.alpha": 0.75,
             "grid.linestyle": "--",
             "grid.linewidth": 0.65,
             "xtick.color": TEXT_MUTED,
             "ytick.color": TEXT_MUTED,
             "text.color": TEXT_PRIMARY,
-            "font.family": "DejaVu Sans",
+            "font.family": "sans-serif",
+            "font.sans-serif": ["Inter", "DejaVu Sans", "Arial", "Helvetica"],
             "font.size": 9.5,
             "axes.titlesize": 11.0,
             "axes.titleweight": "bold",
@@ -109,7 +111,7 @@ def apply_quant_style() -> None:
             "legend.fontsize": 8.5,
             "legend.facecolor": BG_FIG,
             "legend.edgecolor": SPINE_COLOR,
-            "legend.framealpha": 0.88,
+            "legend.framealpha": 0.92,
             "mathtext.fontset": "dejavusans",
             "savefig.facecolor": BG_FIG,
             "savefig.edgecolor": BG_FIG,
@@ -238,8 +240,8 @@ def plot_01_var_es_tail(
         r_pct,
         bins=bins_full,
         density=True,
-        color=CYAN,
-        alpha=0.38,
+        color=SLATE,
+        alpha=0.45,
         edgecolor=BG_FIG,
         linewidth=0.35,
         zorder=2,
@@ -271,11 +273,11 @@ def plot_01_var_es_tail(
         zorder=1,
     )
     l_varg = ax_full.axvline(
-        -var_g, color=AMBER, linestyle="--", linewidth=1.7, zorder=5,
+        -var_g, color=AMBER, linestyle="--", linewidth=1.8, zorder=5,
         label=f"Gaussian VaR 99%: $-{var_g:.2f}\\%$",
     )
     l_varh = ax_full.axvline(
-        -var_h, color=CORAL, linestyle="-", linewidth=1.9, zorder=5,
+        -var_h, color=CORAL, linestyle="-", linewidth=2.0, zorder=5,
         label=f"Empirical VaR 99%: $-{var_h:.2f}\\%$",
     )
     l_esh = ax_full.axvline(
@@ -290,7 +292,7 @@ def plot_01_var_es_tail(
     ax_full.set_xlabel("Daily Log-Return (%)")
     ax_full.set_ylabel("Probability Density")
     ax_full.xaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
-    hist_handle = Patch(facecolor=CYAN, alpha=0.55, edgecolor=BG_FIG, label="Empirical Daily Log-Returns")
+    hist_handle = Patch(facecolor=SLATE, alpha=0.55, edgecolor=BG_FIG, label="Empirical Daily Log-Returns")
     ax_full.legend(
         handles=[hist_handle, l_gauss, es_span, l_varg, l_varh, l_esh],
         loc="upper right",
@@ -304,8 +306,8 @@ def plot_01_var_es_tail(
         0.95,
         r"$\mathrm{ES}_{\alpha} = \mathbb{E}[L \mid L \geq \mathrm{VaR}_{\alpha}]$"
         + f"\nTail Underestimation (Emp vs Gauss):"
-        + f"\n  VaR 99%: +{(var_h / var_g - 1.0) * 100:.1f}%"
-        + f"\n  ES  99%: +{(es_h / es_g - 1.0) * 100:.1f}%",
+        + f"\n  VaR 99%: {(var_h / var_g - 1.0) * 100:+.1f}%"
+        + f"\n  ES  99%: {(es_h / es_g - 1.0) * 100:+.1f}%",
         transform=ax_full.transAxes,
         va="top",
         ha="left",
@@ -324,8 +326,8 @@ def plot_01_var_es_tail(
         r_pct,
         bins=bins_zoom,
         weights=weights_global,
-        color=CYAN,
-        alpha=0.42,
+        color=SLATE,
+        alpha=0.45,
         edgecolor=BG_FIG,
         linewidth=0.45,
         zorder=2,
@@ -345,66 +347,52 @@ def plot_01_var_es_tail(
         scale=st_params["scale"] * 100.0,
     )
 
-    ax_zoom.plot(xz, gz, color=AMBER, linewidth=2.1, linestyle="--", label="Gaussian Density", zorder=4)
+    ax_zoom.plot(xz, gz, color=AMBER, linewidth=2.0, linestyle="--", label="Gaussian Density", zorder=4)
     ax_zoom.plot(
         xz,
         tz,
         color=EMERALD,
-        linewidth=2.1,
+        linewidth=2.0,
         label=f"Student-$t$ Density ($\\hat{{\\nu}}={st_params['df']:.2f}$)",
         zorder=4,
     )
     ax_zoom.axvspan(zoom_min, -var_h, color=CORAL, alpha=0.14, zorder=1)
 
-    ax_zoom.axvline(-var_g, color=AMBER, linestyle="--", linewidth=1.7, zorder=5)
-    ax_zoom.axvline(-var_h, color=CORAL, linestyle="-", linewidth=1.9, zorder=5)
-    ax_zoom.axvline(-es_h, color=VIOLET, linestyle=":", linewidth=2.1, zorder=5)
+    ax_zoom.axvline(
+        -var_g,
+        color=AMBER,
+        linestyle="--",
+        linewidth=1.8,
+        label=f"Gaussian VaR {int(alpha*100)}%: $-{var_g:.2f}\\%$",
+        zorder=5,
+    )
+    ax_zoom.axvline(
+        -var_h,
+        color=CORAL,
+        linestyle="-",
+        linewidth=2.0,
+        label=f"Empirical VaR {int(alpha*100)}%: $-{var_h:.2f}\\%$",
+        zorder=5,
+    )
+    ax_zoom.axvline(
+        -es_h,
+        color=VIOLET,
+        linestyle=":",
+        linewidth=2.0,
+        label=f"Empirical ES {int(alpha*100)}%: $-{es_h:.2f}\\%$",
+        zorder=5,
+    )
 
     y_zoom_top = float(max(z_counts.max(), gz.max(), tz.max())) * 1.48
     ax_zoom.set_xlim(zoom_min, zoom_max)
     ax_zoom.set_ylim(0, y_zoom_top)
-
-    # Clean non-overlapping vertical-line annotations
-    ax_zoom.annotate(
-        f"Gauss VaR\n$-{var_g:.2f}\\%$",
-        xy=(-var_g, y_zoom_top * 0.78),
-        xytext=(-4.05, y_zoom_top * 0.87),
-        ha="right",
-        va="center",
-        fontsize=8.2,
-        color=AMBER,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": AMBER, "lw": 1.15},
-    )
-    ax_zoom.annotate(
-        f"Emp VaR 99%\n$-{var_h:.2f}\\%$",
-        xy=(-var_h, y_zoom_top * 0.56),
-        xytext=(-5.55, y_zoom_top * 0.62),
-        ha="right",
-        va="center",
-        fontsize=8.2,
-        color=CORAL,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": CORAL, "lw": 1.15},
-    )
-    ax_zoom.annotate(
-        f"Emp ES 99%\n$-{es_h:.2f}\\%$",
-        xy=(-es_h, y_zoom_top * 0.34),
-        xytext=(-7.55, y_zoom_top * 0.37),
-        ha="right",
-        va="center",
-        fontsize=8.2,
-        color=VIOLET,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": VIOLET, "lw": 1.15},
-    )
 
     # Worst crash marker
     worst_ret = float(r_pct.min())
     ax_zoom.annotate(
         f"Worst Day\n{worst_ret:.2f}%",
         xy=(worst_ret, 0.0015),
-        xytext=(-11.3, y_zoom_top * 0.24),
+        xytext=(-11.3, y_zoom_top * 0.22),
         ha="center",
         va="bottom",
         fontsize=8.0,
@@ -437,7 +425,7 @@ def plot_01_var_es_tail(
     ax_zoom.set_xlabel("Daily Log-Return (%)")
     ax_zoom.set_ylabel("Probability Density")
     ax_zoom.xaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
-    ax_zoom.legend(loc="lower left", bbox_to_anchor=(0.02, 0.50), frameon=True, fontsize=8.0)
+    ax_zoom.legend(loc="upper left", bbox_to_anchor=(0.02, 0.71), frameon=True, fontsize=7.9)
 
     fig.suptitle(
         f"Value at Risk (VaR) & Expected Shortfall (CVaR) — {ticker} Left-Tail Risk Anatomy",
@@ -1308,8 +1296,8 @@ def plot_06_pareto_lognormal_profiles(
     x_ln = np.linspace(0.05, 4.2, 600)
     y_ln = lognormal_pdf(x_ln, mu=mu_h, sigma=sig_h)
 
-    ax_ln.plot(x_ln, y_ln, color=CYAN, linewidth=2.3, label=f"{high_vol_ticker} 1Y Lognormal ($\\mu_H={mu_h:.2f}, \\sigma_H={sig_h:.2f}$)", zorder=4)
-    ax_ln.fill_between(x_ln, 0, y_ln, color=CYAN, alpha=0.14, zorder=2)
+    ax_ln.plot(x_ln, y_ln, color=CYAN, linewidth=2.1, label=f"{high_vol_ticker} 1Y Lognormal ($\\mu_H={mu_h:.2f}, \\sigma_H={sig_h:.2f}$)", zorder=4)
+    ax_ln.fill_between(x_ln, 0, y_ln, color=SLATE, alpha=0.22, zorder=2)
 
     # Shade the volatility-drag wedge between Median and Mean
     wedge_mask = (x_ln >= med_v) & (x_ln <= mean_v)
@@ -1318,76 +1306,63 @@ def plot_06_pareto_lognormal_profiles(
         0,
         y_ln[wedge_mask],
         color=AMBER,
-        alpha=0.35,
-        label=f"Volatility Drag Wedge ($+{wedge_pct:.1f}\\%$)",
+        alpha=0.26,
+        label=f"Volatility Drag Wedge ({wedge_pct:+.1f}%)",
         zorder=3,
     )
 
     y_peak = float(y_ln.max())
-    ax_ln.axvline(mode_v, color=VIOLET, linestyle=":", linewidth=1.8, zorder=5)
-    ax_ln.axvline(med_v, color=EMERALD, linestyle="--", linewidth=1.9, zorder=5)
-    ax_ln.axvline(mean_v, color=CORAL, linestyle="-", linewidth=1.9, zorder=5)
-
-    ax_ln.annotate(
-        f"Mode\n$e^{{\\mu-\\sigma^2}} = {mode_v:.2f}\\times$",
-        xy=(mode_v, float(lognormal_pdf(mode_v, mu_h, sig_h))),
-        xytext=(0.45, y_peak * 1.13),
-        ha="center",
-        va="bottom",
-        fontsize=8.1,
-        color=VIOLET,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": VIOLET, "lw": 1.1},
+    ax_ln.axvline(
+        mean_v,
+        color=AMBER,
+        linestyle="-",
+        linewidth=2.0,
+        label=f"Mean ($e^{{\\mu+\\sigma^2/2}}$): {mean_v:.2f}×",
+        zorder=5,
     )
-    ax_ln.annotate(
-        f"Median\n$e^{{\\mu}} = {med_v:.2f}\\times$",
-        xy=(med_v, float(lognormal_pdf(med_v, mu_h, sig_h))),
-        xytext=(1.78, y_peak * 1.07),
-        ha="center",
-        va="bottom",
-        fontsize=8.1,
+    ax_ln.axvline(
+        med_v,
         color=EMERALD,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": EMERALD, "lw": 1.1},
+        linestyle="--",
+        linewidth=2.0,
+        label=f"Median ($e^{{\\mu}}$): {med_v:.2f}×",
+        zorder=5,
     )
-    ax_ln.annotate(
-        f"Mean\n$e^{{\\mu+\\sigma^2/2}} = {mean_v:.2f}\\times$",
-        xy=(mean_v, float(lognormal_pdf(mean_v, mu_h, sig_h))),
-        xytext=(2.58, y_peak * 0.88),
-        ha="center",
-        va="bottom",
-        fontsize=8.1,
-        color=CORAL,
-        fontweight="bold",
-        arrowprops={"arrowstyle": "->", "color": CORAL, "lw": 1.1},
+    ax_ln.axvline(
+        mode_v,
+        color=VIOLET,
+        linestyle=":",
+        linewidth=2.0,
+        label=f"Mode ($e^{{\\mu-\\sigma^2}}$): {mode_v:.2f}×",
+        zorder=5,
     )
 
-    # Comparison note vs low-vol ^GSPC
+    # Comparison note vs low-vol ^GSPC placed in empty mid-right area below legend
     ax_ln.text(
         0.97,
-        0.54,
+        0.45,
         f"Mean / Median Ratio $= e^{{\\sigma_H^2 / 2}}$\n"
         f"───────────────────────────\n"
-        f"{high_vol_ticker} ($\\sigma_H={sig_h*100:.1f}\\%$): $+{wedge_pct:.1f}\\%$ wedge\n"
+        f"{high_vol_ticker} ($\\sigma_H={sig_h*100:.1f}\\%$): {wedge_pct:+.1f}% wedge\n"
         f"  Mode {mode_v:.2f}× < Med {med_v:.2f}× < Mean {mean_v:.2f}×\n"
-        f"{tail_ticker} ($\\sigma_H={ln_low['sigma_horizon']*100:.1f}\\%$): $+{ln_low['theoretical_wedge_pct']:.2f}\\%$ wedge\n"
+        f"{tail_ticker} ($\\sigma_H={ln_low['sigma_horizon']*100:.1f}\\%$): {ln_low['theoretical_wedge_pct']:+.2f}% wedge\n"
         f"  High volatility inflates arithmetic\n"
         f"  mean far above typical (median) wealth",
         transform=ax_ln.transAxes,
-        va="top",
+        va="center",
         ha="right",
-        fontsize=7.9,
+        fontsize=7.8,
         color=TEXT_PRIMARY,
         bbox=_callout_box_style(edge_color=AMBER),
     )
 
     ax_ln.set_xlim(0.05, 4.1)
-    ax_ln.set_ylim(0, y_peak * 1.38)
+    ax_ln.set_ylim(0, y_peak * 1.24)
     ax_ln.set_title(f"Lognormal 1-Year Gross Return ($S_T / S_0$) — {high_vol_ticker}", pad=10)
     ax_ln.set_xlabel("1-Year Gross Return Multiple ($S_T / S_0$)")
     ax_ln.set_ylabel("Probability Density")
     ax_ln.xaxis.set_major_formatter(mtick.StrMethodFormatter("{x:.1f}×"))
-    ax_ln.legend(loc="upper right", frameon=True, fontsize=7.9)
+    ax_ln.legend(loc="upper right", frameon=True, fontsize=7.8)
 
     fig.suptitle(
         "Power-Law Tail Decay (Pareto) & Compounding Skewness (Lognormal Volatility Drag)",
@@ -1418,7 +1393,7 @@ def plot_07_jarque_bera_normality(
     fig.patch.set_facecolor(BG_FIG)
 
     window_notes: list[str] = []
-    panel_colors = [CYAN, VIOLET]
+    panel_colors = [SLATE, CYAN]
 
     for ax, ticker, bar_col in zip(axes, tickers, panel_colors):
         _style_ax(ax)

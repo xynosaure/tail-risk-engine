@@ -65,17 +65,18 @@ from src.risk_metrics import (
 # ---------------------------------------------------------------------------
 
 COLORS = {
-    "bg": "#0E1117",
-    "card": "#161B22",
-    "border": "#262D3A",
-    "grid": "rgba(255, 255, 255, 0.08)",
-    "text": "#E6EDF3",
-    "muted": "#8B949E",
-    "cyan": "#00E5FF",
-    "coral": "#FF5252",
-    "amber": "#FFB300",
-    "emerald": "#00E676",
-    "violet": "#B388FF",
+    "bg": "#0F1115",
+    "card": "#161920",
+    "border": "#252A34",
+    "grid": "#252A34",
+    "text": "#E6E8EC",
+    "muted": "#9AA3B2",
+    "cyan": "#4E80B0",
+    "slate": "#6B7A90",
+    "coral": "#C85A53",
+    "amber": "#D49A4A",
+    "emerald": "#5B9A78",
+    "violet": "#9A8FB8",
 }
 
 TICKER_LABELS: dict[str, str] = {
@@ -94,13 +95,14 @@ CRISIS_DISPLAY_NAMES: dict[str, str] = {
 
 
 def _inject_custom_css() -> None:
-    """Apply subtle dark quantitative styling for KPI cards, tabs, and sidebar."""
+    """Apply institutional dark quantitative styling for KPI cards, tabs, and sidebar."""
     st.markdown(
         f"""
         <style>
         .stApp {{
             background-color: {COLORS["bg"]};
             color: {COLORS["text"]};
+            font-family: 'Inter', 'DejaVu Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }}
         [data-testid="stSidebar"] {{
             background-color: {COLORS["card"]};
@@ -109,9 +111,9 @@ def _inject_custom_css() -> None:
         [data-testid="stMetric"] {{
             background-color: {COLORS["card"]};
             border: 1px solid {COLORS["border"]};
-            border-radius: 10px;
+            border-radius: 8px;
             padding: 12px 14px;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+            box-shadow: none;
         }}
         [data-testid="stMetricLabel"] {{
             font-size: 0.78rem;
@@ -134,7 +136,7 @@ def _inject_custom_css() -> None:
         .section-card {{
             background-color: {COLORS["card"]};
             border: 1px solid {COLORS["border"]};
-            border-radius: 10px;
+            border-radius: 8px;
             padding: 14px 16px;
             margin-bottom: 12px;
         }}
@@ -144,9 +146,9 @@ def _inject_custom_css() -> None:
             border-radius: 999px;
             font-size: 0.75rem;
             font-weight: 600;
-            background-color: rgba(255, 82, 82, 0.16);
+            background-color: rgba(200, 90, 83, 0.16);
             color: {COLORS["coral"]};
-            border: 1px solid rgba(255, 82, 82, 0.4);
+            border: 1px solid rgba(200, 90, 83, 0.40);
         }}
         .badge-warn {{
             display: inline-block;
@@ -154,9 +156,9 @@ def _inject_custom_css() -> None:
             border-radius: 999px;
             font-size: 0.75rem;
             font-weight: 600;
-            background-color: rgba(255, 179, 0, 0.16);
+            background-color: rgba(212, 154, 74, 0.16);
             color: {COLORS["amber"]};
-            border: 1px solid rgba(255, 179, 0, 0.4);
+            border: 1px solid rgba(212, 154, 74, 0.40);
         }}
         .badge-ok {{
             display: inline-block;
@@ -164,9 +166,9 @@ def _inject_custom_css() -> None:
             border-radius: 999px;
             font-size: 0.75rem;
             font-weight: 600;
-            background-color: rgba(0, 230, 118, 0.15);
+            background-color: rgba(91, 154, 120, 0.16);
             color: {COLORS["emerald"]};
-            border: 1px solid rgba(0, 230, 118, 0.4);
+            border: 1px solid rgba(91, 154, 120, 0.40);
         }}
         .stTabs [data-baseweb="tab-list"] {{
             gap: 8px;
@@ -175,13 +177,13 @@ def _inject_custom_css() -> None:
         .stTabs [data-baseweb="tab"] {{
             background-color: {COLORS["card"]};
             border: 1px solid {COLORS["border"]};
-            border-radius: 8px 8px 0 0;
+            border-radius: 6px 6px 0 0;
             padding: 8px 16px;
             color: {COLORS["muted"]};
             font-weight: 600;
         }}
         .stTabs [aria-selected="true"] {{
-            color: {COLORS["cyan"]} !important;
+            color: {COLORS["text"]} !important;
             border-color: {COLORS["cyan"]} !important;
         }}
         </style>
@@ -198,21 +200,21 @@ def _apply_quant_layout(
     height: int = 420,
     hovermode: str = "closest",
 ) -> go.Figure:
-    """Apply consistent dark quantitative Plotly layout across all charts."""
+    """Apply consistent institutional dark Plotly layout across all charts."""
     fig.update_layout(
         template="plotly_dark",
         paper_bgcolor=COLORS["bg"],
         plot_bgcolor=COLORS["card"],
-        font=dict(color=COLORS["text"], size=12),
+        font=dict(family="Inter, DejaVu Sans, sans-serif", color=COLORS["text"], size=12),
         title=dict(text=title, font=dict(size=15, color=COLORS["text"]), x=0.01, xanchor="left"),
         height=height,
         hovermode=hovermode,
         margin=dict(l=52, r=24, t=54, b=46),
         legend=dict(
-            bgcolor="rgba(22, 27, 34, 0.85)",
+            bgcolor="rgba(22, 25, 32, 0.92)",
             bordercolor=COLORS["border"],
             borderwidth=1,
-            font=dict(size=11),
+            font=dict(size=11, color=COLORS["text"]),
         ),
     )
     fig.update_xaxes(
@@ -221,6 +223,7 @@ def _apply_quant_layout(
         zerolinecolor=COLORS["border"],
         showline=True,
         linecolor=COLORS["border"],
+        tickfont=dict(color=COLORS["muted"]),
     )
     fig.update_yaxes(
         title_text=yaxis_title,
@@ -228,6 +231,7 @@ def _apply_quant_layout(
         zerolinecolor=COLORS["border"],
         showline=True,
         linecolor=COLORS["border"],
+        tickfont=dict(color=COLORS["muted"]),
     )
     return fig
 
@@ -362,6 +366,15 @@ def _render_tab_risk_drawdown(
     gauss_pdf = stats.norm.pdf(x_grid, loc=float(np.mean(ret_arr)), scale=float(np.std(ret_arr, ddof=1)))
     t_pdf = stats.t.pdf(x_grid, df=t_fit["df"], loc=t_fit["loc"], scale=t_fit["scale"])
 
+    hist_counts_dist, _ = np.histogram(ret_arr * 100.0, bins=90, density=True)
+    y_max_dist = float(
+        max(
+            float(np.max(hist_counts_dist)) if hist_counts_dist.size > 0 else 0.0,
+            float(np.max(gauss_pdf / 100.0)),
+            float(np.max(t_pdf / 100.0)),
+        )
+    ) * 1.06
+
     fig_dist = go.Figure()
     fig_dist.add_trace(
         go.Histogram(
@@ -369,7 +382,10 @@ def _render_tab_risk_drawdown(
             nbinsx=90,
             histnorm="probability density",
             name="Empirical Daily Log Returns",
-            marker=dict(color="rgba(0, 229, 255, 0.30)", line=dict(color="rgba(0, 229, 255, 0.65)", width=0.6)),
+            marker=dict(
+                color="rgba(107, 122, 144, 0.45)",
+                line=dict(color="rgba(107, 122, 144, 0.72)", width=0.6),
+            ),
         )
     )
     fig_dist.add_trace(
@@ -378,7 +394,7 @@ def _render_tab_risk_drawdown(
             y=gauss_pdf / 100.0,
             mode="lines",
             name="Gaussian Fit",
-            line=dict(color=COLORS["amber"], width=2.2, dash="dash"),
+            line=dict(color=COLORS["amber"], width=2.0, dash="dash"),
         )
     )
     fig_dist.add_trace(
@@ -387,29 +403,27 @@ def _render_tab_risk_drawdown(
             y=t_pdf / 100.0,
             mode="lines",
             name=f"Student-t MLE (ν={t_fit['df']:.2f})",
-            line=dict(color=COLORS["cyan"], width=2.5),
+            line=dict(color=COLORS["cyan"], width=2.2),
         )
     )
 
     risk_lines = [
-        (-var_gauss * 100.0, f"Gauss VaR ({var_gauss:.2%})", COLORS["amber"], "dash", 0.96),
-        (-var_emp * 100.0, f"Emp VaR ({var_emp:.2%})", COLORS["violet"], "dashdot", 0.86),
-        (-var_hill * 100.0, f"Hill VaR ({var_hill:.2%})", COLORS["coral"], "solid", 0.76),
-        (-es_emp * 100.0, f"Emp ES ({es_emp:.2%})", COLORS["coral"], "dot", 0.66),
-        (-es_t * 100.0, f"Student-t ES ({es_t:.2%})", COLORS["emerald"], "dot", 0.56),
+        (-var_gauss * 100.0, f"Gauss VaR: -{var_gauss:.2%}", COLORS["amber"], "dash", 1.8),
+        (-var_emp * 100.0, f"Emp VaR: -{var_emp:.2%}", COLORS["violet"], "dashdot", 1.8),
+        (-var_hill * 100.0, f"Hill VaR: -{var_hill:.2%}", COLORS["coral"], "solid", 2.0),
+        (-es_emp * 100.0, f"Emp ES: -{es_emp:.2%}", COLORS["coral"], "dot", 2.0),
+        (-es_t * 100.0, f"Student-t ES: -{es_t:.2%}", COLORS["emerald"], "dot", 1.8),
     ]
-    for x_pos, label, color, dash_style, y_pos in risk_lines:
-        fig_dist.add_vline(x=x_pos, line_color=color, line_width=1.8, line_dash=dash_style)
-        fig_dist.add_annotation(
-            x=x_pos,
-            y=y_pos,
-            yref="paper",
-            text=label,
-            showarrow=False,
-            xanchor="right",
-            xshift=-4,
-            font=dict(color=color, size=10),
-            bgcolor="rgba(14, 17, 23, 0.82)",
+    for x_pos, label, color, dash_style, width in risk_lines:
+        fig_dist.add_trace(
+            go.Scatter(
+                x=[x_pos, x_pos],
+                y=[0.0, y_max_dist],
+                mode="lines",
+                name=label,
+                line=dict(color=color, width=width, dash=dash_style),
+                hovertemplate=f"{label}<extra></extra>",
+            )
         )
 
     _apply_quant_layout(
@@ -439,7 +453,7 @@ def _render_tab_risk_drawdown(
                 "Historical VaR": f"{suite['var']['historical'][a_val]:.2%}",
                 "Student-t VaR": f"{suite['var']['student_t'][a_val]:.2%}",
                 "Hill/Pareto VaR": f"{h_info['var_hill']:.2%}",
-                "Hidden Risk Gap (Hill - Gauss)": f"+{h_info['hidden_risk_gap_abs']:.2%} (+{h_info['hidden_risk_gap_pct']:.1f}%)",
+                "Hidden Risk Gap (Hill - Gauss)": f"{h_info['hidden_risk_gap_abs']:+.2%} ({h_info['hidden_risk_gap_pct']:+.1f}%)",
                 "Gaussian ES": f"{suite['es']['gaussian'][a_val]:.2%}",
                 "Historical ES": f"{suite['es']['historical'][a_val]:.2%}",
                 "Student-t ES": f"{suite['es']['student_t'][a_val]:.2%}",
@@ -501,8 +515,8 @@ def _render_tab_risk_drawdown(
             mode="lines",
             name="Underwater (%)",
             fill="tozeroy",
-            fillcolor="rgba(255, 82, 82, 0.28)",
-            line=dict(color=COLORS["coral"], width=1.6),
+            fillcolor="rgba(200, 90, 83, 0.24)",
+            line=dict(color=COLORS["coral"], width=1.8),
         ),
         row=2,
         col=1,
@@ -634,7 +648,7 @@ def _render_tab_risk_drawdown(
                 fig_roll.add_vrect(
                     x0=c_start,
                     x1=c_end,
-                    fillcolor="rgba(255, 82, 82, 0.14)",
+                    fillcolor="rgba(200, 90, 83, 0.14)",
                     line_width=0,
                     annotation_text=CRISIS_DISPLAY_NAMES.get(cname, cname),
                     annotation_position="top left",
@@ -708,7 +722,7 @@ def _render_tab_fat_tails(
         fig_hill.add_vrect(
             x0=optimal["stability_k_min"],
             x1=optimal["stability_k_max"],
-            fillcolor="rgba(0, 230, 118, 0.10)",
+            fillcolor="rgba(91, 154, 120, 0.12)",
             line_width=0,
             annotation_text="Stability Zone (3%–10% losses)",
             annotation_position="top left",
@@ -731,7 +745,7 @@ def _render_tab_fat_tails(
                 mode="lines",
                 line=dict(width=0),
                 fill="tonexty",
-                fillcolor="rgba(0, 229, 255, 0.16)",
+                fillcolor="rgba(78, 128, 176, 0.18)",
                 name="95% Asymptotic CI",
             )
         )
@@ -741,7 +755,7 @@ def _render_tab_fat_tails(
                 y=hill_grid["alpha_hat"],
                 mode="lines",
                 name="Hill Estimator α̂(k)",
-                line=dict(color=COLORS["cyan"], width=2.4),
+                line=dict(color=COLORS["cyan"], width=2.2),
             )
         )
         fig_hill.add_trace(
@@ -841,7 +855,7 @@ def _render_tab_fat_tails(
         fig_bar.update_layout(barmode="group")
         _apply_quant_layout(
             fig_bar,
-            title=f"Extreme VaR Extrapolation (Gap @99.5%: +{h995['hidden_risk_gap_pct']:.1f}%)",
+            title=f"Extreme VaR Extrapolation (Gap @99.5%: {h995['hidden_risk_gap_pct']:+.1f}%)",
             xaxis_title="Confidence Level",
             yaxis_title="Daily Loss VaR (%)",
             height=420,
@@ -892,7 +906,7 @@ def _render_tab_fat_tails(
                 y=np.maximum(t_loss_pdf, 1e-12),
                 mode="lines",
                 name=f"Student-t Tail Density (ν={t_fit['df']:.2f})",
-                line=dict(color=COLORS["cyan"], width=2.4),
+                line=dict(color=COLORS["cyan"], width=2.2),
             )
         )
         _apply_quant_layout(
@@ -972,13 +986,13 @@ def _render_tab_fat_tails(
     m_col2.metric("Theoretical Median (252d)", f"{lognormal_info['theoretical_median']:.3f}x")
     m_col3.metric(
         "Theoretical Mean/Median Wedge",
-        f"+{lognormal_info['theoretical_wedge_pct']:.2f}%",
+        f"{lognormal_info['theoretical_wedge_pct']:+.2f}%",
         delta=f"Vol drag σ²/2 = {lognormal_info['volatility_drag']:.3f}",
     )
     emp_wedge = lognormal_info["empirical_rolling_wedge_pct"]
     m_col4.metric(
         "Empirical Rolling Wedge",
-        f"+{emp_wedge:.2f}%" if np.isfinite(emp_wedge) else "N/A",
+        f"{emp_wedge:+.2f}%" if np.isfinite(emp_wedge) else "N/A",
         delta=f"n = {lognormal_info['empirical_rolling_n']} windows",
     )
 
@@ -991,6 +1005,13 @@ def _render_tab_fat_tails(
     x_ln = np.linspace(0.05, x_upper, 400)
     y_ln = lognormal_pdf(x_ln, mu=mu_h, sigma=sigma_h)
 
+    hist_peak_ln = 0.0
+    if gross_252.size > 0:
+        ln_counts, _ = np.histogram(gross_252, bins=55, density=True)
+        if ln_counts.size > 0:
+            hist_peak_ln = float(np.max(ln_counts))
+    y_max_ln = max(float(np.max(y_ln)), hist_peak_ln) * 1.08
+
     fig_ln = go.Figure()
     if gross_252.size > 0:
         fig_ln.add_trace(
@@ -999,7 +1020,10 @@ def _render_tab_fat_tails(
                 nbinsx=55,
                 histnorm="probability density",
                 name="Empirical Rolling 252d Gross Returns",
-                marker=dict(color="rgba(179, 136, 255, 0.28)", line=dict(color=COLORS["violet"], width=0.6)),
+                marker=dict(
+                    color="rgba(107, 122, 144, 0.45)",
+                    line=dict(color="rgba(107, 122, 144, 0.72)", width=0.6),
+                ),
             )
         )
     fig_ln.add_trace(
@@ -1008,27 +1032,32 @@ def _render_tab_fat_tails(
             y=y_ln,
             mode="lines",
             name="Theoretical Lognormal PDF",
-            line=dict(color=COLORS["cyan"], width=2.5),
+            line=dict(color=COLORS["cyan"], width=2.2),
         )
     )
+    mean_v = float(lognormal_info["theoretical_mean"])
+    med_v = float(lognormal_info["theoretical_median"])
+    mode_v = float(lognormal_info["theoretical_mode"])
     for val, lbl, clr, dsh in [
-        (lognormal_info["theoretical_mode"], f"Mode ({lognormal_info['theoretical_mode']:.2f}x)", COLORS["muted"], "dot"),
-        (lognormal_info["theoretical_median"], f"Median ({lognormal_info['theoretical_median']:.2f}x)", COLORS["emerald"], "dash"),
-        (lognormal_info["theoretical_mean"], f"Mean ({lognormal_info['theoretical_mean']:.2f}x)", COLORS["amber"], "solid"),
+        (mean_v, f"Mean: {mean_v:.3f}x", COLORS["amber"], "solid"),
+        (med_v, f"Median: {med_v:.3f}x", COLORS["emerald"], "dash"),
+        (mode_v, f"Mode: {mode_v:.3f}x", COLORS["violet"], "dot"),
     ]:
-        fig_ln.add_vline(
-            x=float(val),
-            line_color=clr,
-            line_dash=dsh,
-            line_width=2.0,
-            annotation_text=lbl,
-            annotation_font=dict(color=clr, size=11),
+        fig_ln.add_trace(
+            go.Scatter(
+                x=[val, val],
+                y=[0.0, y_max_ln],
+                mode="lines",
+                name=lbl,
+                line=dict(color=clr, width=2.0, dash=dsh),
+                hovertemplate=f"{lbl}<extra></extra>",
+            )
         )
 
     _apply_quant_layout(
         fig_ln,
         title=f"{ticker} 252-Day Gross Return Distribution (Volatility Drag & Skewness Wedge)",
-        xaxis_title="252-Trading-Day Gross Return (P_{t+252} / P_t)",
+        xaxis_title="252-Trading-Day Gross Return (P<sub>t+252</sub> / P<sub>t</sub>)",
         yaxis_title="Density",
         height=390,
     )
@@ -1129,7 +1158,7 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
             go.Bar(
                 x=ret_tbl["lag"],
                 y=ret_tbl["acf"],
-                name="ACF(r_t)",
+                name="ACF(r<sub>t</sub>)",
                 marker_color=COLORS["cyan"],
             )
         )
@@ -1144,7 +1173,7 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
         )
         _apply_quant_layout(
             fig_acf_r,
-            title=f"{ticker} Raw Returns ACF (r_t)",
+            title=f"{ticker} Raw Returns ACF (r<sub>t</sub>)",
             xaxis_title="Lag (Trading Days)",
             yaxis_title="Autocorrelation",
             height=380,
@@ -1157,7 +1186,7 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
             go.Bar(
                 x=sq_tbl["lag"],
                 y=sq_tbl["acf"],
-                name="ACF(r_t²)",
+                name="ACF(r<sub>t</sub>²)",
                 marker_color=COLORS["coral"],
             )
         )
@@ -1172,7 +1201,7 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
         )
         _apply_quant_layout(
             fig_acf_sq,
-            title=f"{ticker} Squared Returns ACF (r_t² — ARCH Effect)",
+            title=f"{ticker} Squared Returns ACF (r<sub>t</sub>² — ARCH Effect)",
             xaxis_title="Lag (Trading Days)",
             yaxis_title="Autocorrelation",
             height=380,
@@ -1190,7 +1219,7 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
                 y=markov_df["markov_bound"] * 100.0,
                 mode="lines+markers",
                 name="Markov Upper Bound E[X]/a",
-                line=dict(color=COLORS["amber"], width=2.4, dash="dash"),
+                line=dict(color=COLORS["amber"], width=2.0, dash="dash"),
                 marker=dict(size=7),
             )
         )
@@ -1199,8 +1228,8 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
                 x=markov_df["threshold"] * 100.0,
                 y=markov_df["empirical_prob"] * 100.0,
                 mode="lines+markers",
-                name="Empirical P(max(-r_t, 0) ≥ a)",
-                line=dict(color=COLORS["cyan"], width=2.5),
+                name="Empirical P(max(-r<sub>t</sub>, 0) ≥ a)",
+                line=dict(color=COLORS["cyan"], width=2.2),
                 marker=dict(size=7),
             )
         )
@@ -1222,7 +1251,7 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
                 y=chebyshev_df["chebyshev_bound"],
                 mode="lines+markers",
                 name="Chebyshev Bound (1 / k²)",
-                line=dict(color=COLORS["amber"], width=2.4, dash="dash"),
+                line=dict(color=COLORS["amber"], width=2.0, dash="dash"),
                 marker=dict(size=7),
             )
         )
@@ -1231,8 +1260,8 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
                 x=chebyshev_df["k"],
                 y=np.maximum(chebyshev_df["empirical_prob"], 1e-8),
                 mode="lines+markers",
-                name="Empirical P(|r_t - r̄| ≥ kσ)",
-                line=dict(color=COLORS["coral"], width=2.5),
+                name="Empirical P(|r<sub>t</sub> - r̄| ≥ kσ)",
+                line=dict(color=COLORS["coral"], width=2.2),
                 marker=dict(size=7),
             )
         )
@@ -1242,7 +1271,7 @@ def _render_tab_diagnostics(ticker: str, analytics: dict[str, Any]) -> None:
                 y=chebyshev_df["gaussian_prob"],
                 mode="lines+markers",
                 name="Gaussian Prediction 2·Φ(-k)",
-                line=dict(color=COLORS["cyan"], width=2.2, dash="dot"),
+                line=dict(color=COLORS["cyan"], width=2.0, dash="dot"),
                 marker=dict(size=7),
             )
         )
@@ -1310,7 +1339,7 @@ def _render_tab_covariance_psd() -> None:
                 zmax=1.0,
                 colorscale=[
                     [0.0, COLORS["coral"]],
-                    [0.5, "#1E2530"],
+                    [0.5, COLORS["card"]],
                     [1.0, COLORS["cyan"]],
                 ],
                 text=np.round(corr_mat.to_numpy(dtype=float), 2),
@@ -1411,7 +1440,7 @@ def _render_tab_covariance_psd() -> None:
                     y=eig_corr[key],
                     mode="lines+markers",
                     name=label,
-                    line=dict(color=color, width=2.3, dash=dash),
+                    line=dict(color=color, width=2.2, dash=dash),
                     marker=dict(size=8),
                 )
             )
@@ -1476,7 +1505,6 @@ def _render_tab_covariance_psd() -> None:
 def main() -> None:
     st.set_page_config(
         page_title="Tail Risk Engine",
-        page_icon="📉",
         layout="wide",
         initial_sidebar_state="expanded",
     )
@@ -1484,10 +1512,10 @@ def main() -> None:
 
     # Sidebar Controls
     with st.sidebar:
-        st.markdown("## 📉 Tail Risk Engine")
+        st.markdown("## Tail Risk Engine")
         st.caption("Parametric, Extreme-Value & Matrix Diagnostics")
 
-        if st.button("🔄 Refresh Market Data", width="stretch"):
+        if st.button("Refresh Market Data", width="stretch"):
             ok, msg = _refresh_market_data()
             st.session_state["refresh_notice"] = (ok, msg)
 
@@ -1632,7 +1660,7 @@ def main() -> None:
         st.metric(
             f"Hill VaR ({alpha:.1%})",
             f"{var_hill:.2%}",
-            delta=f"+{gap_pct:.1f}% vs Gauss ({gap_abs * 100:+.2f} pp)",
+            delta=f"{gap_pct:+.1f}% vs Gauss ({gap_abs * 100:+.2f} pp)",
             delta_color="inverse",
         )
         st.markdown(
